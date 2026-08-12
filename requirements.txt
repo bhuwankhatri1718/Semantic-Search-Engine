@@ -1,0 +1,4 @@
+sentence-transformers==2.7.0
+faiss-cpu==1.14.3
+numpy
+flask==3.0.3

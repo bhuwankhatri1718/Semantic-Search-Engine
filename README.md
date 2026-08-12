@@ -1,0 +1,144 @@
+Semantic Search Engine
+
+A lightweight semantic search engine built with Sentence Transformers and FAISS. Unlike traditional keyword search, this engine understands the meaning of a query and matches it against documents even when there's no word overlap — e.g., searching "AI in medicine" correctly returns a document about "doctors diagnosing diseases with artificial intelligence."
+
+How it works
+Each document is converted into a dense vector embedding using a pretrained transformer model (all-MiniLM-L6-v2).
+These embeddings are indexed using FAISS, a fast similarity-search library.
+When a user submits a query, it's embedded the same way, and FAISS returns the documents whose vectors are closest in meaning (cosine similarity).
+Project structure
+semantic-search-engine/
+├── data/
+│   └── documents.json      # Your document collection
+├── embed_store.py           # Builds embeddings + FAISS index
+├── search_engine.py         # Core search logic (CLI)
+├── app.py                   # Flask API
+├── faiss_index.bin          # Generated: vector index (binary, not human-readable)
+├── doc_metadata.json        # Generated: document metadata matching the index
+├── requirements.txt
+└── README.md
+Setup
+1. Create and activate a virtual environment
+
+Windows (PowerShell)
+
+bash
+python -m venv venv
+venv\Scripts\Activate.ps1
+
+Mac/Linux
+
+bash
+python3 -m venv venv
+source venv/bin/activate
+2. Install dependencies
+bash
+pip install --upgrade pip
+pip install -r requirements.txt
+
+Note: If you're on a very new Python version (3.13+), some packages like numpy or faiss-cpu may not have prebuilt wheels yet. If install fails, either remove strict version pins in requirements.txt or use Python 3.11/3.12 for best compatibility with the ML ecosystem.
+
+Usage
+Step 1 — Build the search index
+
+Run this once, and again anytime you update data/documents.json:
+
+bash
+python embed_store.py
+
+This creates faiss_index.bin and doc_metadata.json. These are generated files — faiss_index.bin is binary and won't display as readable text in an editor; that's expected.
+
+Step 2 — Search from the terminal
+bash
+python search_engine.py
+
+Example:
+
+Enter your search query (or 'exit'): AI in medicine
+
+Top results:
+  [0.62] Artificial intelligence is transforming how doctors diagnose diseases.
+Step 3 — Run as a web API
+bash
+python app.py
+
+Server starts at http://127.0.0.1:5000.
+
+API Endpoints
+Endpoint	Method	Description
+/	GET	Health check — confirms the API is running
+/search?q=<query>&k=<top_k>	GET	Returns the top k semantically closest documents to q
+
+Example requests:
+
+Health check:
+
+http://127.0.0.1:5000/
+
+Response:
+
+json
+{
+  "message": "Semantic Search Engine API is running.",
+  "usage": "/search?q=your+query&k=3"
+}
+
+Search query:
+
+http://127.0.0.1:5000/search?q=AI in medicine&k=3
+
+Response:
+
+json
+{
+  "query": "AI in medicine",
+  "results": [
+    {"id": 4, "text": "Artificial intelligence is transforming how doctors diagnose diseases.", "score": 0.62}
+  ]
+}
+
+Note: Visiting 127.0.0.1:5000 alone (without /search) will return a "Not Found" error unless a / route is defined, since Flask only responds to routes explicitly declared in app.py. This project includes a / health-check route by default.
+
+Example queries to try
+Query	Should semantically match
+AI in medicine	"Artificial intelligence is transforming how doctors diagnose diseases."
+space discovery	"Scientists discovered a new exoplanet that could support liquid water."
+baking instructions	"The recipe calls for two cups of flour and a teaspoon of baking soda."
+soccer game result	"The football match ended in a dramatic penalty shootout."
+global warming	"Climate change is causing more frequent extreme weather events."
+mobile phone features	"The new smartphone features an improved camera and longer battery life."
+
+Try queries with no overlapping words with the documents — that's the best way to see semantic search in action versus plain keyword matching.
+
+Adding your own documents
+
+Edit data/documents.json in this format:
+
+json
+[
+  {"id": 1, "text": "Your document text here."},
+  {"id": 2, "text": "Another document."}
+]
+
+Then re-run:
+
+bash
+python embed_store.py
+Tech stack
+Component	Purpose
+Sentence Transformers	Converts text into meaningful vector embeddings
+FAISS	Fast vector similarity search
+Flask	Serves the search engine as a REST API
+Troubleshooting
+pip install fails on faiss-cpu or numpy: Your Python version may be too new for the pinned package version. Loosen the version pin in requirements.txt (e.g., just numpy instead of numpy==1.26.4), or switch to Python 3.11/3.12 for best compatibility.
+127.0.0.1:5000 shows "Not Found": Make sure you're hitting a defined route like /search?q=..., or that a / route exists in app.py.
+faiss_index.bin won't open in the editor: This is expected — it's a binary file, not meant to be human-readable. Never edit it manually; it's regenerated by embed_store.py.
+Possible improvements
+Swap all-MiniLM-L6-v2 for a larger model (e.g. all-mpnet-base-v2) for higher accuracy at the cost of speed.
+Add a simple HTML/JS frontend for a search UI.
+Replace FAISS with a hosted vector database (Pinecone, Qdrant, Weaviate) for large-scale or persistent deployments.
+Add metadata filtering (e.g., search within a category or date range).
+Support incremental indexing instead of rebuilding the full index each time.
+License
+
+Free to use and modify for personal or educational projects.
